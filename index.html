@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Power Draft</title>
+<meta name="claude:search" content="A multiplayer anime team-building game for 2 to 4 players. Each player gets a $20 budget to draft famous anime characters priced by power, then the teams battle in arenas where each anime's power system, special moves and series synergies decide the winner. Styled like a manga page with speed lines and halftone. Similar to an auction draft or fantasy team builder with auto-battles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful shonen hype, but tidy and readable
+   IDEA: a manga page; every screen is a panel with ink borders, halftone and speed lines
+   PICTURE: drawn character cards with an aura burst coloured by power system, and the live battle panel
+   COLOUR and TYPE: paper white and ink black, power red #e8322b, super yellow #ffd400; Bangers titles, Archivo text
+   LAYOUT: one title band, then the working game panel full width; shop grid; battle as two facing fighters */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--panel:light-dark(#ffffff,#1c1c20);--ink:light-dark(#111111,#f4f4f2);--soft:light-dark(#5b5b60,#a9a9b0);--line:light-dark(#111111,#3a3a42);--red:#e8322b;--yel:#ffd400;--dot:light-dark(#00000014,#ffffff10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.4px);background-size:9px 9px}
+h1,h2,h3,.bang{font-family:Bangers,Impact,sans-serif;letter-spacing:.02em;font-weight:400;line-height:1.05;margin:0}
+.top{background:var(--red);color:#fff;padding:22px max(5vw,16px) 18px;position:relative;overflow:hidden;border-bottom:4px solid #111}
+.top::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 80% 40%,#ffffff22 0 3deg,transparent 3deg 9deg);pointer-events:none}
+.top h1{font-size:clamp(36px,6vw,58px);position:relative;text-shadow:3px 3px 0 #111}
+.top p{margin:4px 0 0;position:relative;max-width:62ch;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
+.panel{background:var(--panel);border:3px solid var(--line);border-radius:6px;box-shadow:6px 6px 0 var(--line);padding:clamp(16px,2.5vw,28px);margin-bottom:24px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+input,select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+button{font:inherit;font-weight:800;min-height:44px;padding:8px 18px;border:3px solid #111;border-radius:6px;background:var(--yel);color:#111;cursor:pointer;box-shadow:3px 3px 0 #111;transition:transform .08s}
+button:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 #111}
+button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+button.red{background:var(--red);color:#fff}button.ghost{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:3px 3px 0 var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.muted{color:var(--soft);font-size:14px}.err{color:var(--red);font-weight:700;min-height:1.4em}
+.code{font-family:Bangers,Impact,sans-serif;font-size:clamp(44px,8vw,72px);letter-spacing:.12em;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{border:2px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--bg);display:flex;gap:10px;align-items:center}
+.chip.turn{background:var(--yel);color:#111;border-color:#111}
+.dotc{width:14px;height:14px;border-radius:50%;border:2px solid #111;flex:none}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}
+.card{border:3px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column;text-align:left;padding:0;box-shadow:3px 3px 0 var(--line);color:var(--ink);font-weight:400}
+.card .art{display:block;width:100%;aspect-ratio:5/3;height:auto}
+.card .b{padding:8px 10px 10px;display:grid;gap:2px}
+.card .nm{font-family:Bangers,Impact,sans-serif;font-size:22px;line-height:1.05}
+.card .pr{float:right;background:#111;color:var(--yel);font-family:Bangers,Impact;font-size:20px;padding:0 8px;border-radius:4px}
+.card .meta{font-size:13px;color:var(--soft)}
+.card .ab{font-size:13px;font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:800;color:#fff;padding:1px 7px;border-radius:4px;margin-right:4px}
+.card.off{opacity:.42}.card .own{font-size:13px;font-weight:800;color:var(--red)}
+.mini{display:flex;gap:4px;flex-wrap:wrap}.mini svg{width:34px;height:34px;border:2px solid #111;border-radius:4px}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;font-size:14px}
+.arena{background:#111;color:#fff;border-radius:6px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.arena .bang{font-size:28px;color:var(--yel)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;margin:16px 0}
+.vs .mid{font-family:Bangers,Impact;font-size:44px;color:var(--red);text-shadow:2px 2px 0 #111}
+.fighter{border:3px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.fighter .art{display:block;width:100%;aspect-ratio:2/1;height:auto}
+.fighter .b{padding:8px 10px}
+.hp{height:14px;border:2px solid #111;border-radius:4px;background:#333;overflow:hidden;margin-top:6px}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#2bd36b,#9ff26b);transition:width .35s}
+.hp i.low{background:linear-gradient(90deg,var(--red),#ff8a00)}
+.bench{display:flex;gap:4px;margin-top:6px}.bench span{width:12px;height:12px;border-radius:50%;background:#2bd36b;border:2px solid #111}.bench span.ko{background:#777}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:300px;overflow:auto}
+.log li{border-left:5px solid var(--line);padding:4px 10px;background:var(--bg)}
+.log li.skill{border-color:var(--yel);font-weight:700}.log li.ko{border-color:var(--red);font-weight:800}.log li.big{background:var(--yel);color:#111;font-weight:800;border-color:#111}
+table{border-collapse:collapse;width:100%}th,td{padding:8px;border-bottom:2px solid var(--line);text-align:left;vertical-align:top}td.n{text-align:right;white-space:nowrap}
+.podium{font-family:Bangers,Impact;font-size:clamp(34px,6vw,56px);line-height:1}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+details summary{cursor:pointer;font-weight:800}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.vs{grid-template-columns:1fr}.vs .mid{text-align:center;font-size:32px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Anime Power Draft</h1><p>Every player gets $20. Draft legends, stack your series, and let the power systems decide who wins.</p></header>
+<main class="wrap" id="app"><div class="panel"><h2 style="font-size:34px">Loading the arena…</h2></div></main>
+<script src="peerjs.min.js"></script>
+<script>
+{
+const BUDGET=20, MAX_TEAM=5;
+const SYS={KI:['Ki','#ff8a00'],STAND:['Stand','#b03ad6'],HERO:['Hero','#e8322b'],PSYCHIC:['Psychic','#00a9b5'],LUCK:['Gag luck','#ff4fa3'],CHAKRA:['Chakra','#2d7dff'],NEN:['Nen','#23a046'],CURSED:['Cursed energy','#6d4cff'],HAKI:['Haki','#c99400'],BREATH:['Breathing','#ff5a36'],QUIRK:['Quirk','#7fb800'],REIATSU:['Reiatsu','#45597f'],ALCHEMY:['Alchemy','#a0522d'],MAGIC:['Magic','#2fa8e8'],TITAN:['Titan','#7a7a7a']};
+const ADV={KI:['CHAKRA','HAKI'],STAND:['KI','NEN'],HERO:['TITAN','QUIRK'],PSYCHIC:['CURSED','STAND'],LUCK:['HERO','PSYCHIC'],CHAKRA:['REIATSU','MAGIC'],NEN:['PSYCHIC','CURSED'],CURSED:['BREATH','QUIRK'],HAKI:['NEN','LUCK'],BREATH:['ALCHEMY','TITAN'],QUIRK:['CHAKRA','ALCHEMY'],REIATSU:['KI','BREATH'],ALCHEMY:['MAGIC','HAKI'],MAGIC:['REIATSU','LUCK'],TITAN:['MAGIC','STAND']};
+const SER={'Dragon Ball':'#f28c28','JoJo':'#8e3fbf','One Punch Man':'#d9b200','Mob Psycho 100':'#1aa3a3','Space Dandy':'#ff5fa8','Naruto':'#f06a1d','Hunter x Hunter':'#2e9e4f','Jujutsu Kaisen':'#3b3fbf','One Piece':'#d23b2f','Demon Slayer':'#1f8a70','My Hero Academia':'#3c8d2f','Bleach':'#555b6e','Fullmetal Alchemist':'#b5422c','Frieren':'#6aa9d8','Attack on Titan':'#7b5a3c'};
+// id, name, series, system, price, speed, style, ability type, chance, ability name
+const RAW=[
+['goku','Goku','Dragon Ball','KI',14,9,'bal','dodge',.35,'Ultra Instinct'],['vegeta','Vegeta','Dragon Ball','KI',11,8,'atk','crit',.3,'Final Flash'],['gohan','Gohan','Dragon Ball','KI',10,7,'bal','rage',0,'Beast Awakening'],['frieza','Frieza','Dragon Ball','KI',11,8,'atk','crit',.25,'Death Ball'],['piccolo','Piccolo','Dragon Ball','KI',5,6,'tank','heal',.3,'Regeneration'],['krillin','Krillin','Dragon Ball','KI',2,6,'bal','crit',.25,'Destructo Disc'],['yamcha','Yamcha','Dragon Ball','KI',1,5,'bal','crit',.1,'Wolf Fang Fist'],['beerus','Beerus','Dragon Ball','KI',16,9,'atk','ko',.3,'Hakai'],
+['jotaro','Jotaro','JoJo','STAND',10,8,'bal','double',.35,'Star Platinum: The World'],['dio','DIO','JoJo','STAND',11,8,'atk','double',.35,'ZA WARUDO'],['giorno','Giorno','JoJo','STAND',12,7,'bal','endure',0,'Gold Experience Requiem'],['joseph','Joseph','JoJo','STAND',5,6,'bal','dodge',.3,'Your next line is…'],['josuke','Josuke','JoJo','STAND',6,7,'tank','heal',.3,'Crazy Diamond'],['kira','Yoshikage Kira','JoJo','STAND',8,6,'bal','ko',.12,'Bites the Dust'],
+['saitama','Saitama','One Punch Man','HERO',18,10,'atk','ko',.85,'Serious Punch'],['genos','Genos','One Punch Man','HERO',5,8,'atk','crit',.25,'Incineration Cannon'],['tatsumaki','Tatsumaki','One Punch Man','PSYCHIC',11,7,'atk','stun',.3,'Psychic Crush'],['garou','Garou','One Punch Man','HERO',13,9,'bal','rage',0,'Cosmic Fear Mode'],['mumen','Mumen Rider','One Punch Man','HERO',1,4,'tank','endure',0,'Justice Crash'],['king','King','One Punch Man','HERO',2,3,'tank','stun',.45,'King Engine'],
+['mob','Mob','Mob Psycho 100','PSYCHIC',13,6,'bal','rage',0,'???%'],['reigen','Reigen','Mob Psycho 100','PSYCHIC',2,5,'bal','stun',.4,'Salt Splash'],['dimple','Dimple','Mob Psycho 100','PSYCHIC',2,7,'bal','dodge',.4,'Possession'],['teru','Teru','Mob Psycho 100','PSYCHIC',5,7,'atk','crit',.3,'Psychic Blade'],['suzuki','Toichiro Suzuki','Mob Psycho 100','PSYCHIC',10,6,'tank','crit',.25,'Psychic Sun'],
+['dandy','Dandy','Space Dandy','LUCK',4,6,'bal','luck',1,'Dandy Luck'],['qt','QT','Space Dandy','LUCK',2,3,'tank','heal',.35,'Cleaning Mode'],['meow','Meow','Space Dandy','LUCK',1,5,'bal','luck',1,'Total Cat Chaos'],
+['naruto','Naruto','Naruto','CHAKRA',11,8,'tank','heal',.25,'Kurama Mode'],['sasuke','Sasuke','Naruto','CHAKRA',10,9,'atk','crit',.3,"Indra's Arrow"],['madara','Madara','Naruto','CHAKRA',13,8,'atk','crit',.3,'Perfect Susanoo'],['itachi','Itachi','Naruto','CHAKRA',8,8,'bal','stun',.35,'Tsukuyomi'],['kakashi','Kakashi','Naruto','CHAKRA',6,8,'bal','dodge',.3,'Kamui'],
+['gon','Gon','Hunter x Hunter','NEN',6,7,'atk','rage',0,'Adult Gon'],['killua','Killua','Hunter x Hunter','NEN',7,10,'bal','double',.3,'Godspeed'],['netero','Netero','Hunter x Hunter','NEN',10,10,'atk','double',.3,'100-Type Guanyin'],['meruem','Meruem','Hunter x Hunter','NEN',13,9,'tank','heal',.3,'Rose Absorption'],['hisoka','Hisoka','Hunter x Hunter','NEN',7,8,'bal','endure',0,'Bungee Gum'],
+['gojo','Gojo','Jujutsu Kaisen','CURSED',15,9,'bal','shield',.45,'Infinity'],['sukuna','Sukuna','Jujutsu Kaisen','CURSED',15,9,'atk','crit',.35,'Malevolent Shrine'],['yuji','Yuji','Jujutsu Kaisen','CURSED',6,8,'atk','crit',.3,'Black Flash'],['megumi','Megumi','Jujutsu Kaisen','CURSED',5,7,'bal','stun',.3,'Ten Shadows'],
+['luffy','Luffy','One Piece','HAKI',12,8,'tank','luck',1,'Gear 5'],['zoro','Zoro','One Piece','HAKI',8,8,'atk','crit',.3,'King of Hell'],['shanks','Shanks','One Piece','HAKI',12,8,'bal','stun',.4,"Conqueror's Haki"],['whitebeard','Whitebeard','One Piece','HAKI',11,5,'tank','crit',.3,'Gura Gura Quake'],
+['tanjiro','Tanjiro','Demon Slayer','BREATH',5,7,'bal','rage',0,'Sun Breathing'],['rengoku','Rengoku','Demon Slayer','BREATH',6,8,'atk','endure',0,'Set Your Heart Ablaze'],['muzan','Muzan','Demon Slayer','BREATH',10,8,'tank','heal',.4,'Demon King Regeneration'],['yoriichi','Yoriichi','Demon Slayer','BREATH',12,10,'atk','dodge',.4,'Transparent World'],
+['allmight','All Might','My Hero Academia','QUIRK',10,8,'atk','crit',.3,'United States of Smash'],['deku','Deku','My Hero Academia','QUIRK',8,8,'bal','crit',.25,'One For All 100%'],['bakugo','Bakugo','My Hero Academia','QUIRK',6,8,'atk','crit',.25,'Howitzer Impact'],
+['ichigo','Ichigo','Bleach','REIATSU',11,9,'bal','rage',0,'Mugetsu'],['aizen','Aizen','Bleach','REIATSU',13,8,'bal','dodge',.4,'Kyoka Suigetsu'],['yamamoto','Yamamoto','Bleach','REIATSU',12,6,'atk','crit',.3,'Zanka no Tachi'],
+['edward','Edward Elric','Fullmetal Alchemist','ALCHEMY',5,7,'bal','heal',.2,'Equivalent Exchange'],['mustang','Roy Mustang','Fullmetal Alchemist','ALCHEMY',7,7,'atk','crit',.35,'Flame Alchemy'],
+['frieren','Frieren','Frieren','MAGIC',9,6,'atk','crit',.3,'Zoltraak'],['fern','Fern','Frieren','MAGIC',4,7,'atk','double',.25,'Rapid Zoltraak'],
+['eren','Eren','Attack on Titan','TITAN',9,5,'tank','rage',0,'The Rumbling'],['levi','Levi','Attack on Titan','TITAN',6,10,'atk','double',.3,'Spinning Slash']];
+const AB={dodge:p=>`${pct(p)} chance to dodge a hit`,crit:p=>`${pct(p)} chance of a 2.5x hit`,rage:()=>'Double damage below 35% HP',heal:p=>`${pct(p)} chance to heal 25% each turn`,ko:p=>`${pct(p)} chance to one-shot (gag characters immune)`,double:p=>`${pct(p)} chance to attack twice`,endure:()=>'Survives one lethal hit at 1 HP',shield:p=>`${pct(p)} chance to take no damage`,stun:p=>`${pct(p)} chance the enemy loses a turn`,luck:()=>'Every hit does 0.3x to 3.8x damage'};
+function pct(p){return Math.round(p*100)+'%'}
+const C={},LIST=RAW.map(r=>{const [id,n,s,y,p,spd,st,at,ap,an]=r;const atk=Math.round(p*9*(st==='atk'?1.2:st==='tank'?.85:1)+6),hp=Math.round((p*45+120)*(st==='tank'?1.3:st==='atk'?.85:1));return C[id]={id,n,s,y,p,spd,st,at,ap,an,atk,hp}});
+const ARENAS=[['Hyperbolic Time Chamber',['KI']],['Shibuya Station',['CURSED']],['Morioh Town',['STAND']],['Spirits and Such office',['PSYCHIC']],['A very boring city block',['HERO']],['A cosmic space bar',['LUCK']],['Valley of the End',['CHAKRA']],['Heavens Arena',['NEN','QUIRK']],['Marineford',['HAKI']],['Infinity Castle',['BREATH']],['Soul Society',['REIATSU']],['Central City',['ALCHEMY','MAGIC']],['Paradis Island walls',['TITAN']],['Neutral ground',[]]];
+const PCOL=['#e8322b','#2d7dff','#23a046','#ffd400'];
+const tier=p=>p>=16?'Beyond':p>=12?'Galaxy':p>=8?'Planet':p>=4?'City':'Street';
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const hash=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+function rngOf(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ARTS={};
+function art(c){if(ARTS[c.id])return ARTS[c.id];const h=parseInt(hash(c.id),36),rot=h%30,pts=[];for(let i=0;i<22;i++){const a=(i/22+rot/660)*Math.PI*2,r=i%2?26:48+(h>>i&7);pts.push((50+Math.cos(a)*r*1.6).toFixed(1)+','+(50+Math.sin(a)*r).toFixed(1))}
+const w=c.n.split(' '),ini=(w.length>1?w[0][0]+w[1][0]:c.n.slice(0,2)).toUpperCase();
+return ARTS[c.id]=`<svg class="art" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="100" fill="${SER[c.s]}"/><rect width="160" height="100" fill="#000" opacity=".25"/><polygon transform="translate(30 0)" points="${pts.join(' ')}" fill="${SYS[c.y][1]}" stroke="#111" stroke-width="2"/><circle cx="80" cy="50" r="27" fill="#fff" stroke="#111" stroke-width="3"/><text x="80" y="61" text-anchor="middle" font-family="Bangers,Impact" font-size="30" fill="#111">${esc(ini)}</text></svg>`}
+function sysTag(y){return `<span class="tag" style="background:${SYS[y][1]}">${SYS[y][0]}</span>`}
+
+// ---------- state ----------
+let uid=null,online=typeof Peer==='function',local=false,isHost=false,code=null,G=null,P={},err='',lastKey='',filt={s:'all',sort:'price-d',q:''},PB=null,peer=null,conns=[],hostConn=null;
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
+uid=ss.get('apd-uid');if(!uid){uid='u'+Math.random().toString(36).slice(2,10);ss.set('apd-uid',uid)}
+const app=document.getElementById('app');
+const cost=t=>t.reduce((a,id)=>a+C[id].p,0);
+const takenBy=(g,id)=>Object.keys(g.picks).find(u=>g.picks[u].includes(id));
+function seat(g,p){const n=g.order.length,r=Math.floor(p/n),i=p%n;return g.order[r%2?n-1-i:i]}
+function canAct(g,u){const t=g.picks[u]||[];if(g.done[u]||t.length>=MAX_TEAM)return false;const left=BUDGET-cost(t);return LIST.some(c=>!takenBy(g,c.id)&&c.p<=left)}
+function advance(g){if(!g.order.some(u=>canAct(g,u))){g.phase='battle';g.seed=Math.floor(Math.random()*2**31);return g}let p=g.pos;do{p++}while(!canAct(g,seat(g,p)));g.pos=p;return g}
+const turnOf=g=>g&&g.phase==='draft'?seat(g,g.pos):null;
+const me=()=>local?turnOf(G):uid;
+const pname=u=>(P[u]&&P[u].name)||'Player';
+const pcol=u=>PCOL[Math.max(0,(G&&G.order||[]).indexOf(u))%4];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const inviteLink=()=>location.origin+location.pathname+'#g-'+code;
+const setHash=c=>{try{history.replaceState(null,'','#g-'+c)}catch(e){try{location.hash='g-'+c}catch(x){}}};
+
+// ---------- multiplayer: the host's browser keeps the real game and sends it to everyone ----------
+const PREFIX='anime-power-draft-v1-';
+function publish(g){G=g;if(isHost){const msg={t:'state',G,P};conns.forEach(c=>{try{if(c.open)c.send(msg)}catch(e){}});ss.set('apd-host',JSON.stringify({code,G,P}))}render()}
+function act(m){if(local||isHost)apply(local?me():uid,m);else if(hostConn&&hostConn.open)hostConn.send(m);else{err='Not connected to the host right now.';lastKey='';render()}}
+function apply(u,m){if(!G||!m)return false;const g=clone(G);
+if(m.t==='join'){const known=!!P[u];if(!known&&(G.phase!=='lobby'||Object.keys(P).length>=4)){m.conn&&m.conn.send({t:'error',msg:G.phase!=='lobby'?'That game already started.':'That game is full (4 players).'});return false}P[u]={uid:u,name:String(m.name||'Player').slice(0,16),at:known?P[u].at:Date.now()};publish(g);return true}
+if(m.t==='start'){if(u!==g.host||g.phase!=='lobby')return false;const ids=Object.values(P).sort((a,b)=>a.at-b.at).slice(0,4).map(p=>p.uid);if(ids.length<2)return false;for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}Object.assign(g,{phase:'draft',order:ids,picks:Object.fromEntries(ids.map(x=>[x,[]])),done:{},pos:0,seed:0});publish(g);return true}
+if(m.t==='buy'){const id=m.id;if(!C[id]||turnOf(g)!==u||takenBy(g,id))return false;const t=g.picks[u];if(t.length>=MAX_TEAM||cost(t)+C[id].p>BUDGET)return false;t.push(id);publish(advance(g));return true}
+if(m.t==='done'){if(turnOf(g)!==u)return false;g.done[u]=true;publish(advance(g));return true}
+if(m.t==='skip'){if(u!==g.host||g.phase!=='draft')return false;publish(advance(g));return true}
+if(m.t==='rematch'){if(u!==g.host)return false;Object.assign(g,{phase:'lobby',order:[],picks:{},done:{},pos:0,seed:0});PB=null;publish(g);return true}
+return false}
+function newCode(){return Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('')}
+function hostGame(name,c,saved,tries=0){if(peer)try{peer.destroy()}catch(e){}c=c||newCode();peer=new Peer(PREFIX+c);
+peer.on('open',()=>{code=c;isHost=true;err='';if(saved){G=saved.G;P=saved.P}else{G={host:uid,phase:'lobby',order:[],picks:{},done:{},pos:0,seed:0};P={}}if(!P[uid])P[uid]={uid,name,at:Date.now()};setHash(c);lastKey='';publish(G)});
+peer.on('connection',conn=>{conn.on('data',m=>{if(!m||typeof m!=='object')return;if(m.t==='hello'){conn.uid=String(m.uid||'').slice(0,24);if(!conn.uid)return;if(apply(conn.uid,{t:'join',name:m.name,conn})){if(!conns.includes(conn))conns.push(conn);conn.send({t:'state',G,P})}return}if(conn.uid&&conns.includes(conn))apply(conn.uid,m)});conn.on('close',()=>{conns=conns.filter(x=>x!==conn)})});
+peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+peer.on('error',e=>{if(e.type==='unavailable-id'){if(saved&&tries<6)return setTimeout(()=>hostGame(name,c,saved,tries+1),2500);if(!saved)return hostGame(name,null,null)}if(G&&isHost)return;err='Could not start the game ('+(e.type||e)+'). Check your internet and try again.';G=null;lastKey='';render()})}
+function joinGame(c,name){if(peer)try{peer.destroy()}catch(e){}ss.set('apd-joined',c);peer=new Peer();let tries=0;
+const connect=()=>{hostConn=peer.connect(PREFIX+c,{reliable:true});hostConn.on('open',()=>{tries=0;hostConn.send({t:'hello',uid,name})});
+hostConn.on('data',m=>{if(!m)return;if(m.t==='state'){if(!G)lastKey='';code=c;setHash(c);err='';G=m.G;P=m.P;if(G.phase!=='battle')lastKey='';render()}else if(m.t==='error'){err=m.msg;G=null;ss.set('apd-joined','');lastKey='';render()}});
+hostConn.on('close',()=>{if(G&&tries<40){tries++;err='Lost the host. Reconnecting…';if(G.phase!=='battle')render();setTimeout(connect,3000)}})};
+peer.on('open',connect);
+peer.on('error',e=>{if(e.type==='peer-unavailable'){if(G&&tries<40){tries++;return setTimeout(connect,3000)}err='No game found with code '+c+'. Check the code, and make sure the host still has the game open.'}else err='Connection problem ('+(e.type||e)+'). Check your internet and try again.';if(!G){lastKey='';render()}})}
+
+// ---------- actions ----------
+const startDraft=()=>act({t:'start'}),buy=id=>act({t:'buy',id}),finish=()=>act({t:'done'}),skipTurn=()=>act({t:'skip'}),rematch=()=>{PB=null;act({t:'rematch'})};
+function surprise(){const u=me(),left=BUDGET-cost(G.picks[u]),opts=LIST.filter(c=>!takenBy(G,c.id)&&c.p<=left);if(opts.length)buy(opts[Math.floor(Math.random()*opts.length)].id)}
+function startLocal(names){local=true;P={};names.forEach((n,i)=>P['p'+i]={uid:'p'+i,name:n,at:i});G={host:'p0',phase:'lobby',order:[],picks:{},done:{},pos:0,seed:0};apply('p0',{t:'start'})}
+
+// ---------- battle engine (same seed gives the same fights on every screen) ----------
+function simulate(g){const rng=rngOf(g.seed),ids=g.order,pts={},kos={},ev=[],res=[];ids.forEach(u=>pts[u]=0);
+let pairs=[];for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)pairs.push([ids[i],ids[j]]);if(ids.length===2)pairs=[pairs[0],pairs[0],pairs[0]];
+pairs.forEach(([ua,ub],mi)=>{const ar=ARENAS[Math.floor(rng()*ARENAS.length)],w=match(ua,ub,g,ar,rng,ev,mi,pairs.length,kos);res.push({ua,ub,w,ar:ar[0]});if(w)pts[w]+=3;else{pts[ua]++;pts[ub]++}});
+const kt=u=>(g.picks[u]||[]).reduce((a,id)=>a+(kos[u+id]||0),0);
+const st=ids.slice().sort((a,b)=>pts[b]-pts[a]||kt(b)-kt(a));let mvp=null;for(const u of ids)for(const id of g.picks[u]||[]){const k=kos[u+id]||0;if(!mvp||k>mvp.k)mvp={u,id,k}}
+return{ev,res,pts,st,mvp,kt}}
+function match(ua,ub,g,ar,rng,ev,mi,mn,kos){const mk=(u,id)=>{const c=C[id],team=g.picks[u],same=team.filter(x=>C[x].s===c.s).length-1;let atk=c.atk*(1+.12*same);if(ar[1].includes(c.y))atk*=1.25;return{u,id,c,hp:c.hp,max:c.hp,atk,stun:0,endured:0,raged:0}};
+const A=(g.picks[ua]||[]).map(id=>mk(ua,id)),B=(g.picks[ub]||[]).map(id=>mk(ub,id));let ai=0,bi=0;
+const snap=()=>({a:A[ai]?{id:A[ai].id,hp:A[ai].hp,max:A[ai].max}:null,b:B[bi]?{id:B[bi].id,hp:B[bi].hp,max:B[bi].max}:null,ak:ai,bk:bi});
+const push=(t,k)=>ev.push({m:mi,mn,ua,ub,ar:ar[0],ab:ar[1],t,k,...snap()});
+push(`Match ${mi+1}: ${pname(ua)} vs ${pname(ub)} at ${ar[0]}`+(ar[1].length?` (${ar[1].map(y=>SYS[y][0]).join(' and ')} fighters +25%)`:''),'big');
+if(!A.length||!B.length){const w=A.length?ua:B.length?ub:null;push(w?`${pname(w===ua?ub:ua)} has no team. ${pname(w)} wins by forfeit!`:'Nobody showed up. Draw.','big');return w}
+const hit=(x,y)=>{if(x.stun){x.stun=0;push(`${x.c.n} is frozen and loses a turn!`,'');return}const c=x.c;let m=1,times=1,tag='';
+if(c.at==='ko'&&rng()<c.ap){if(y.c.y==='LUCK'){push(`${c.n} uses ${c.an}… but ${y.c.n} is too ridiculous to be one-shot!`,'skill')}else{push(`${c.n} uses ${c.an}! ${y.c.n} is erased in one blow!`,'skill');y.hp=0;return}}
+if(c.at==='double'&&rng()<c.ap){times=2;tag=`${c.n} uses ${c.an} and strikes twice! `}
+if(c.at==='crit'&&rng()<c.ap){m=2.5;tag=`${c.n} unleashes ${c.an}! `}
+if(c.at==='luck'){m=.3+rng()*3.5;if(m>2.4)tag=`${c.an} goes absurdly right! `;else if(m<.6)tag=`${c.an} backfires a little. `}
+if(c.at==='rage'&&x.hp<x.max*.35){m*=2;if(!x.raged){x.raged=1;tag+=`${c.n} awakens ${c.an}! `}}
+if(c.at==='heal'&&rng()<c.ap&&x.hp<x.max){x.hp=Math.min(x.max,x.hp+Math.round(x.max*.25));push(`${c.n} uses ${c.an} and heals!`,'skill')}
+if(c.at==='stun'&&rng()<c.ap){y.stun=1;tag+=`${c.n} uses ${c.an}! `}
+const adv=ADV[c.y].includes(y.c.y);
+for(let k=0;k<times&&y.hp>0;k++){if(y.c.at==='dodge'&&rng()<y.c.ap){push(tag+`${y.c.n} dodges with ${y.c.an}!`,'skill');tag='';continue}
+if(y.c.at==='shield'&&rng()<y.c.ap){push(tag+`${c.n}'s attack stops dead against ${y.c.an}.`,'skill');tag='';continue}
+let d=Math.round(x.atk*(adv?1.3:1)*(.85+rng()*.3)*m);y.hp-=d;
+if(y.hp<=0&&y.c.at==='endure'&&!y.endured){y.endured=1;y.hp=1;push(tag+`${c.n} hits for ${d}, but ${y.c.n} refuses to fall: ${y.c.an}!`,'skill');tag='';continue}
+y.hp=Math.max(0,y.hp);push(tag+`${c.n} hits ${y.c.n} for ${d}`+(adv?` (${SYS[c.y][0]} beats ${SYS[y.c.y][0]})`:''),tag?'skill':'');tag=''}};
+while(ai<A.length&&bi<B.length){const a=A[ai],b=B[bi];push(`${a.c.n} steps in against ${b.c.n}!`,'');let t=0;
+while(a.hp>0&&b.hp>0&&t<30){t++;const f=a.c.spd>b.c.spd||(a.c.spd===b.c.spd&&rng()<.5),[x,y]=f?[a,b]:[b,a];hit(x,y);if(y.hp>0)hit(y,x)}
+if(a.hp>0&&b.hp>0){const l=a.hp/a.max<b.hp/b.max?a:b;l.hp=0;push(`${l.c.n} collapses from exhaustion!`,'')}
+const winner=a.hp>0?a:b,loser=a.hp>0?b:a;kos[winner.u+winner.id]=(kos[winner.u+winner.id]||0)+1;push(`${loser.c.n} is knocked out!`,'ko');
+if(a.hp<=0)ai++;if(b.hp<=0)bi++}
+const w=ai<A.length?ua:ub;push(`${pname(w)} wins match ${mi+1}!`,'big');return w}
+
+// ---------- views ----------
+function render(){
+if(!G){lastKey='home';return home()}
+if(G.phase==='battle'){const k='b'+G.seed+code;if(lastKey===k)return;lastKey=k;return battle()}
+lastKey=G.phase;if(G.phase==='lobby')return lobby();return draft()}
+
+function home(){const hc=(location.hash.match(/^#g-([A-Z]{4,6})$/)||[])[1]||'';
+app.innerHTML=`<section class="panel"><div class="grid2">
+<div><h2 style="font-size:40px">Play with friends</h2><p class="muted">${online?'Create a game, then send your friends the invite link. They can be on any device. 2 to 4 players.':'Online play could not load. Check your internet and refresh, or play on one device.'}</p>
+<label for="nm">Your name</label><input id="nm" maxlength="16" autocomplete="nickname" placeholder="e.g. Zeus">
+<div class="row" style="margin-top:12px"><button class="red" id="cr" ${online?'':'disabled'}>Create game</button></div>
+<div style="margin-top:16px"><label for="cd">Or join with a code</label><div class="row" style="flex-wrap:nowrap"><input id="cd" maxlength="6" value="${esc(hc)}" placeholder="ABCDE" style="text-transform:uppercase"><button id="jn" ${online?'':'disabled'}>Join</button></div></div>
+<p class="err" id="er">${esc(err)}</p></div>
+<div><h2 style="font-size:40px">Pass and play</h2><p class="muted">Everyone shares one screen and takes turns drafting.</p>
+${[0,1,2,3].map(i=>`<label for="l${i}">Player ${i+1}${i>1?' (optional)':''}</label><input id="l${i}" maxlength="16" style="margin-bottom:8px" placeholder="${i>1?'Leave empty to skip':'Name'}">`).join('')}
+<button id="lc" class="ghost">Start one-device game</button></div></div></section>
+${rules()}${legend()}`;
+const nm=document.getElementById('nm');try{nm.value=localStorage.getItem('apd-name')||''}catch(e){}
+const nameOk=()=>{const v=nm.value.trim();if(!v){document.getElementById('er').textContent='Type your name first.';nm.focus();return null}try{localStorage.setItem('apd-name',v)}catch(e){}return v};
+document.getElementById('cr').onclick=async e=>{const n=nameOk();if(!n)return;e.target.disabled=true;e.target.textContent='Opening…';err='';hostGame(n)};
+document.getElementById('jn').onclick=async e=>{const n=nameOk();if(!n)return;const c=document.getElementById('cd').value.trim().toUpperCase();if(!/^[A-Z]{4,6}$/.test(c)){document.getElementById('er').textContent='Codes are 5 letters.';return}e.target.disabled=true;e.target.textContent='Joining…';err='';joinGame(c,n)};
+document.getElementById('lc').onclick=()=>{const ns=[0,1,2,3].map(i=>document.getElementById('l'+i).value.trim()).filter(Boolean);if(ns.length<2){document.getElementById('l1').focus();document.getElementById('er').textContent='Pass and play needs at least 2 names.';return}startLocal(ns)}}
+
+function rules(){return `<section class="panel"><h2 style="font-size:32px">How it works</h2><div class="grid2" style="margin-top:8px">
+<p><b>1. Draft.</b> Players take turns buying one character at a time in snake order (1-2-3-3-2-1). Everyone has $20 and up to ${MAX_TEAM} fighters. Each character can only be owned by one player.</p>
+<p><b>2. Synergy.</b> Every extra teammate from the same anime gives each of them +12% attack. A full Space Dandy crew is a real strategy. Probably.</p>
+<p><b>3. Battle.</b> Every team fights every other team (best of 3 with 2 players). Fighters go in the order you bought them, and a winner keeps their damage into the next fight.</p>
+<p><b>4. Power systems.</b> Each power system beats two others for +30% damage, each arena boosts certain systems, and every character has a signature move.</p></div></section>`}
+function legend(){return `<section class="panel"><details><summary>Power system chart (who beats who)</summary><div class="legend" style="margin-top:12px">${Object.keys(SYS).map(y=>`<div>${sysTag(y)} beats ${ADV[y].map(z=>SYS[z][0]).join(', ')}</div>`).join('')}</div></details></section>`}
+
+function lobby(){const ps=Object.values(P).sort((a,b)=>a.at-b.at),host=G.host===uid,link=inviteLink();
+app.innerHTML=`<section class="panel"><div class="grid2"><div><p class="muted" style="margin:0">Game code</p><div class="code">${esc(code)}</div>
+<p>Send friends this invite link. They open it on their phone or computer and type their name.</p><p style="overflow-wrap:anywhere"><b>${esc(link)}</b></p><div class="row"><button id="cp">Copy invite link</button><span class="muted" id="cpm"></span></div>${host?'<p class="muted">You are the host: keep this tab open until the game ends. The game lives in your browser.</p>':''}</div>
+<div><h2 style="font-size:32px">Players (${ps.length}/4)</h2><div class="chips" style="margin:10px 0">${ps.map((p,i)=>`<div class="chip"><span class="dotc" style="background:${PCOL[i%4]}"></span>${esc(p.name)}${p.uid===G.host?' <span class="muted">host</span>':''}${p.uid===uid?' <b>(you)</b>':''}</div>`).join('')}</div>
+${host?`<button class="red" id="go" ${ps.length<2?'disabled':''}>Start the draft</button><p class="muted">${ps.length<2?'Waiting for at least one more player.':ps.length>4?'Only the first 4 to join will play.':'Draft order is shuffled when you start.'}</p>`:'<p class="muted">Waiting for the host to start the draft…</p>'}
+<p class="err">${esc(err)}</p></div></div></section>${rules()}${legend()}`;
+document.getElementById('cp').onclick=async()=>{const t=`Join my Anime Power Draft game! ${link}`;try{await navigator.clipboard.writeText(t);document.getElementById('cpm').textContent='Copied.'}catch(e){document.getElementById('cpm').textContent='Copy failed. Share the code: '+code}};
+const go=document.getElementById('go');if(go)go.onclick=()=>{go.disabled=true;startDraft()}}
+
+function draft(){const t=turnOf(G),mine=me(),myTurn=t===mine,inGame=G.order.includes(mine),host=local||G.host===uid,myTeam=G.picks[mine]||[],left=BUDGET-cost(myTeam);
+let list=LIST.filter(c=>(filt.s==='all'||c.s===filt.s)&&(!filt.q||c.n.toLowerCase().includes(filt.q.toLowerCase())));
+list.sort((a,b)=>filt.sort==='price-a'?a.p-b.p:filt.sort==='name'?a.n.localeCompare(b.n):filt.sort==='series'?a.s.localeCompare(b.s)||b.p-a.p:b.p-a.p);
+const chips=G.order.map(u=>{const tm=G.picks[u]||[];return `<div class="chip ${u===t?'turn':''}"><span class="dotc" style="background:${pcol(u)}"></span><div><b>${esc(pname(u))}</b>${u===uid&&!local?' (you)':''}<div class="muted" style="${u===t?'color:#111':''}">$${BUDGET-cost(tm)} left · ${tm.length}/${MAX_TEAM}${G.done[u]?' · done':''}</div><div class="mini">${tm.map(id=>art(C[id]).replace('class="art"','class="art" role="img"')).join('')}</div></div></div>`}).join('');
+app.innerHTML=`<section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:clamp(28px,4vw,40px)">${myTurn?(local?esc(pname(t))+', your pick!':'Your pick!'):esc(pname(t))+' is picking…'}</h2>
+<div class="row">${myTurn?`<button id="sp">Surprise me</button><button class="ghost" id="dn">I'm done drafting</button>`:''}${host&&!myTurn&&!local?'<button class="ghost" id="sk">Skip their turn</button>':''}</div></div>
+${inGame?`<p style="margin:6px 0 12px">You have <b>$${left}</b> and ${MAX_TEAM-myTeam.length} slot${MAX_TEAM-myTeam.length===1?'':'s'} left.</p>`:'<p class="muted">You are watching this game.</p>'}
+<div class="chips">${chips}</div><p class="err">${esc(err)}</p></section>
+<section class="panel"><h2 style="font-size:32px">Character shop</h2><div class="filters">
+<div><label for="fs">Anime</label><select id="fs"><option value="all">All anime</option>${Object.keys(SER).map(s=>`<option ${filt.s===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+<div><label for="fo">Sort</label><select id="fo">${[['price-d','Most expensive'],['price-a','Cheapest'],['series','By anime'],['name','By name']].map(([v,l])=>`<option value="${v}" ${filt.sort===v?'selected':''}>${l}</option>`).join('')}</select></div>
+<div><label for="fq">Search</label><input id="fq" value="${esc(filt.q)}" placeholder="Name"></div></div>
+<div class="shop">${list.map(c=>{const own=takenBy(G,c.id),ok=myTurn&&!own&&c.p<=left&&myTeam.length<MAX_TEAM;return `<button class="card ${own||(!ok&&myTurn)?'off':''}" data-id="${c.id}" ${ok?'':'disabled'} aria-label="Buy ${esc(c.n)} for $${c.p}">${art(c)}<div class="b"><div><span class="pr">$${c.p}</span><span class="nm">${esc(c.n)}</span></div><div class="meta">${esc(c.s)} · ${tier(c.p)} tier</div><div>${sysTag(c.y)}<span class="meta">ATK ${c.atk} · HP ${c.hp} · SPD ${c.spd}</span></div><div class="ab">${esc(c.an)}: <span class="meta">${AB[c.at](c.ap)}</span></div>${own?`<div class="own">Owned by ${esc(pname(own))}</div>`:''}</div></button>`}).join('')}</div></section>${legend()}`;
+app.querySelectorAll('.card[data-id]').forEach(b=>b.onclick=()=>buy(b.dataset.id));
+const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};on('sp',surprise);on('dn',finish);on('sk',skipTurn);
+document.getElementById('fs').onchange=e=>{filt.s=e.target.value;draft()};document.getElementById('fo').onchange=e=>{filt.sort=e.target.value;draft()};
+const fq=document.getElementById('fq');fq.oninput=e=>{filt.q=e.target.value;clearTimeout(fq.t);fq.t=setTimeout(()=>{draft();const n=document.getElementById('fq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)}}
+
+function fighterHtml(f,side){if(!f)return `<div class="fighter"><div class="b"><h3 style="font-size:28px">Nobody left</h3></div></div>`;const c=C[f.id];return `<div class="fighter">${art(c)}<div class="b"><div class="muted">${esc(pname(side))}</div><h3 style="font-size:28px">${esc(c.n)}</h3>${sysTag(c.y)}<span class="meta muted">${esc(c.an)}</span><div class="hp"><i class="${f.hp/f.max<.35?'low':''}" style="width:${Math.max(0,f.hp/f.max*100)}%"></i></div><div class="muted">${f.hp} / ${f.max} HP</div></div></div>`}
+function battle(){const sim=simulate(G);PB={sim,i:0,timer:null,log:[]};
+app.innerHTML=`<section class="panel" id="bp"><div class="arena" id="ar"></div><div class="vs"><div id="fa"></div><div class="mid">VS</div><div id="fb"></div></div>
+<div class="row" style="margin-bottom:12px"><button class="ghost" id="nx">Skip this match</button><button id="all">Skip to results</button></div><ul class="log" id="lg" aria-live="polite"></ul></section><div id="rs"></div>`;
+document.getElementById('nx').onclick=()=>{const m=PB.sim.ev[PB.i]&&PB.sim.ev[PB.i].m;while(PB.i<PB.sim.ev.length-1&&PB.sim.ev[PB.i+1].m===m)PB.i++;tick(true)};
+document.getElementById('all').onclick=()=>{PB.i=PB.sim.ev.length-1;tick(true)};
+tick(false)}
+function tick(jump){clearTimeout(PB.timer);const e=PB.sim.ev[PB.i];if(!e){return results()}
+document.getElementById('ar').innerHTML=`<span class="bang">${esc(e.ar)}</span><span>Match ${e.m+1} of ${e.mn}: <b>${esc(pname(e.ua))}</b> vs <b>${esc(pname(e.ub))}</b></span>${e.ab.length?`<span>${e.ab.map(sysTag).join('')} +25% here</span>`:''}`;
+const bench=(u,k)=>`<div class="bench" title="Team status">${(G.picks[u]||[]).map((_,i)=>`<span class="${i<k?'ko':''}"></span>`).join('')}</div>`;
+document.getElementById('fa').innerHTML=fighterHtml(e.a,e.ua)+bench(e.ua,e.ak);document.getElementById('fb').innerHTML=fighterHtml(e.b,e.ub)+bench(e.ub,e.bk);
+const lg=document.getElementById('lg');if(jump)lg.innerHTML='';const li=document.createElement('li');li.className=e.k;li.textContent=e.t;lg.prepend(li);while(lg.children.length>40)lg.lastChild.remove();
+if(PB.i>=PB.sim.ev.length-1)return results();PB.i++;const nxt=PB.sim.ev[PB.i];PB.timer=setTimeout(()=>tick(false),nxt.k==='big'?1600:e.k==='ko'?1100:650)}
+function results(){if(document.getElementById('rs').innerHTML)return;const s=PB.sim,host=local||G.host===uid,w=s.st[0],tie=s.st.length>1&&s.pts[s.st[1]]===s.pts[w];
+document.getElementById('rs').innerHTML=`<section class="panel"><p class="muted" style="margin:0">Final result</p><div class="podium">${tie?'It is a tie at the top!':esc(pname(w))+' wins the tournament!'}</div>
+${s.mvp&&s.mvp.k?`<p>MVP: <b>${esc(C[s.mvp.id].n)}</b> (${esc(pname(s.mvp.u))}) with ${s.mvp.k} knockout${s.mvp.k>1?'s':''}.</p>`:''}
+<div class="scroll"><table><thead><tr><th>Place</th><th>Player</th><th>Team</th><th class="n">Points</th><th class="n">KOs</th></tr></thead><tbody>${s.st.map((u,i)=>`<tr><td>${i+1}</td><td><span class="dotc" style="display:inline-block;vertical-align:middle;background:${pcol(u)}"></span> ${esc(pname(u))}</td><td>${(G.picks[u]||[]).map(id=>esc(C[id].n)).join(', ')||'None'}</td><td class="n">${s.pts[u]}</td><td class="n">${s.kt(u)}</td></tr>`).join('')}</tbody></table></div>
+<h3 style="font-size:24px;margin-top:16px">Matches</h3><ul>${s.res.map(r=>`<li>${esc(pname(r.ua))} vs ${esc(pname(r.ub))} at ${esc(r.ar)}: <b>${r.w?esc(pname(r.w))+' won':'draw'}</b></li>`).join('')}</ul>
+<div class="row">${host?'<button class="red" id="rm">Draft again</button>':'<span class="muted">The host can start a new draft.</span>'}${local?'<button class="ghost" id="hm">New players</button>':''}<button class="ghost" id="rp">Replay battles</button></div></section>`;
+const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+on('rm',()=>{if(local){G=Object.assign(clone(G),{phase:'lobby'});PB=null;lastKey='';apply('p0',{t:'start'})}else rematch()});on('hm',()=>{local=false;G=null;P={};PB=null;render()});on('rp',()=>{lastKey='';render()})}
+{const h=(location.hash.match(/^#g-([A-Z]{4,6})$/)||[])[1];let saved=null;try{saved=JSON.parse(ss.get('apd-host')||'null')}catch(e){}let nm='';try{nm=localStorage.getItem('apd-name')||''}catch(e){}
+if(online&&h&&saved&&saved.code===h&&saved.G&&saved.G.host===uid){app.innerHTML='<div class="panel"><h2 style="font-size:34px">Reopening your game…</h2></div>';hostGame(nm||'Host',h,saved)}
+else if(online&&h&&nm&&ss.get('apd-joined')===h){app.innerHTML='<div class="panel"><h2 style="font-size:34px">Rejoining game '+h+'…</h2></div>';joinGame(h,nm)}
+else render()}
+}
+</script>
+</body>
+</html>
