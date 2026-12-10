@@ -49,7 +49,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .card .meta{font-size:13px;color:var(--soft)}
 .card .ab{font-size:13px;font-weight:600}
 .tag{display:inline-block;font-size:12px;font-weight:800;color:#fff;padding:1px 7px;border-radius:4px;margin-right:4px}
-.card.off{opacity:.42}.card .own{font-size:13px;font-weight:800;color:var(--red)}
+.card.off{opacity:.42}.spawn{margin-top:16px;border-top:3px dashed var(--line);padding-top:16px}.spawnrow{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}.spawn .big .card{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}.spawn .big .nm{font-size:30px}.decide button{margin-bottom:8px}@keyframes pop{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}@media(max-width:600px){.spawnrow{grid-template-columns:1fr}}.card .own{font-size:13px;font-weight:800;color:var(--red)}
 .mini{display:flex;gap:4px;flex-wrap:wrap}.mini svg{width:34px;height:34px;border:2px solid #111;border-radius:4px}
 .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;font-size:14px}
 .arena{background:#111;color:#fff;border-radius:6px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
@@ -81,7 +81,7 @@ details summary{cursor:pointer;font-weight:800}
 <script src="peerjs.min.js"></script>
 <script>
 {
-const BUDGET=20, MAX_TEAM=5;
+const BUDGET=20, MAX_TEAM=5, MAX_ROLLS=10;
 const SYS={KI:['Ki','#ff8a00'],STAND:['Stand','#b03ad6'],HERO:['Hero','#e8322b'],PSYCHIC:['Psychic','#00a9b5'],LUCK:['Gag luck','#ff4fa3'],CHAKRA:['Chakra','#2d7dff'],NEN:['Nen','#23a046'],CURSED:['Cursed energy','#6d4cff'],HAKI:['Haki','#c99400'],BREATH:['Breathing','#ff5a36'],QUIRK:['Quirk','#7fb800'],REIATSU:['Reiatsu','#45597f'],ALCHEMY:['Alchemy','#a0522d'],MAGIC:['Magic','#2fa8e8'],TITAN:['Titan','#7a7a7a']};
 const ADV={KI:['CHAKRA','HAKI'],STAND:['KI','NEN'],HERO:['TITAN','QUIRK'],PSYCHIC:['CURSED','STAND'],LUCK:['HERO','PSYCHIC'],CHAKRA:['REIATSU','MAGIC'],NEN:['PSYCHIC','CURSED'],CURSED:['BREATH','QUIRK'],HAKI:['NEN','LUCK'],BREATH:['ALCHEMY','TITAN'],QUIRK:['CHAKRA','ALCHEMY'],REIATSU:['KI','BREATH'],ALCHEMY:['MAGIC','HAKI'],MAGIC:['REIATSU','LUCK'],TITAN:['MAGIC','STAND']};
 const SER={'Dragon Ball':'#f28c28','JoJo':'#8e3fbf','One Punch Man':'#d9b200','Mob Psycho 100':'#1aa3a3','Space Dandy':'#ff5fa8','Naruto':'#f06a1d','Hunter x Hunter':'#2e9e4f','Jujutsu Kaisen':'#3b3fbf','One Piece':'#d23b2f','Demon Slayer':'#1f8a70','My Hero Academia':'#3c8d2f','Bleach':'#555b6e','Fullmetal Alchemist':'#b5422c','Frieren':'#6aa9d8','Attack on Titan':'#7b5a3c'};
@@ -118,15 +118,16 @@ return ARTS[c.id]=`<svg class="art" viewBox="0 0 160 100" preserveAspectRatio="x
 function sysTag(y){return `<span class="tag" style="background:${SYS[y][1]}">${SYS[y][0]}</span>`}
 
 // ---------- state ----------
-let uid=null,online=typeof Peer==='function',local=false,isHost=false,code=null,G=null,P={},err='',lastKey='',filt={s:'all',sort:'price-d',q:''},PB=null,peer=null,conns=[],hostConn=null;
+let uid=null,online=typeof Peer==='function',local=false,isHost=false,code=null,G=null,P={},err='',lastKey='',rosterOpen=false,PB=null,peer=null,conns=[],hostConn=null;
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
 uid=ss.get('apd-uid');if(!uid){uid='u'+Math.random().toString(36).slice(2,10);ss.set('apd-uid',uid)}
 const app=document.getElementById('app');
 const cost=t=>t.reduce((a,id)=>a+C[id].p,0);
 const takenBy=(g,id)=>Object.keys(g.picks).find(u=>g.picks[u].includes(id));
-function seat(g,p){const n=g.order.length,r=Math.floor(p/n),i=p%n;return g.order[r%2?n-1-i:i]}
-function canAct(g,u){const t=g.picks[u]||[];if(g.done[u]||t.length>=MAX_TEAM)return false;const left=BUDGET-cost(t);return LIST.some(c=>!takenBy(g,c.id)&&c.p<=left)}
-function advance(g){if(!g.order.some(u=>canAct(g,u))){g.phase='battle';g.seed=Math.floor(Math.random()*2**31);return g}let p=g.pos;do{p++}while(!canAct(g,seat(g,p)));g.pos=p;return g}
+function seat(g,p){return g.order[p%g.order.length]}
+function canAct(g,u){const t=g.picks[u]||[];if(g.done[u]||t.length>=MAX_TEAM||((g.rolls||{})[u]||0)>=MAX_ROLLS)return false;const left=BUDGET-cost(t);return LIST.some(c=>!takenBy(g,c.id)&&c.p<=left)}
+function advance(g){if(!g.order.some(u=>canAct(g,u))){g.phase='battle';g.seed=Math.floor(Math.random()*2**31);return g}let p=g.pos;do{p++}while(!canAct(g,seat(g,p)));g.pos=p;g.offer=offerFor(g,seat(g,p));return g}
+function offerFor(g,u){const left=BUDGET-cost(g.picks[u]),ok=LIST.filter(c=>!takenBy(g,c.id)&&c.p<=left),fresh=ok.filter(c=>c.id!==g.offer),pool=fresh.length?fresh:ok;return pool[Math.floor(Math.random()*pool.length)].id}
 const turnOf=g=>g&&g.phase==='draft'?seat(g,g.pos):null;
 const me=()=>local?turnOf(G):uid;
 const pname=u=>(P[u]&&P[u].name)||'Player';
@@ -141,10 +142,10 @@ function publish(g){G=g;if(isHost){const msg={t:'state',G,P};conns.forEach(c=>{t
 function act(m){if(local||isHost)apply(local?me():uid,m);else if(hostConn&&hostConn.open)hostConn.send(m);else{err='Not connected to the host right now.';lastKey='';render()}}
 function apply(u,m){if(!G||!m)return false;const g=clone(G);
 if(m.t==='join'){const known=!!P[u];if(!known&&(G.phase!=='lobby'||Object.keys(P).length>=4)){m.conn&&m.conn.send({t:'error',msg:G.phase!=='lobby'?'That game already started.':'That game is full (4 players).'});return false}P[u]={uid:u,name:String(m.name||'Player').slice(0,16),at:known?P[u].at:Date.now()};publish(g);return true}
-if(m.t==='start'){if(u!==g.host||g.phase!=='lobby')return false;const ids=Object.values(P).sort((a,b)=>a.at-b.at).slice(0,4).map(p=>p.uid);if(ids.length<2)return false;for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}Object.assign(g,{phase:'draft',order:ids,picks:Object.fromEntries(ids.map(x=>[x,[]])),done:{},pos:0,seed:0});publish(g);return true}
-if(m.t==='buy'){const id=m.id;if(!C[id]||turnOf(g)!==u||takenBy(g,id))return false;const t=g.picks[u];if(t.length>=MAX_TEAM||cost(t)+C[id].p>BUDGET)return false;t.push(id);publish(advance(g));return true}
+if(m.t==='start'){if(u!==g.host||g.phase!=='lobby')return false;const ids=Object.values(P).sort((a,b)=>a.at-b.at).slice(0,4).map(p=>p.uid);if(ids.length<2)return false;for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}Object.assign(g,{phase:'draft',order:ids,picks:Object.fromEntries(ids.map(x=>[x,[]])),done:{},rolls:{},offer:null,pos:-1,seed:0});publish(advance(g));return true}
+if(m.t==='buy'){const id=m.id;if(!C[id]||id!==g.offer||turnOf(g)!==u||takenBy(g,id))return false;g.rolls=g.rolls||{};g.rolls[u]=(g.rolls[u]||0)+1;const t=g.picks[u];if(t.length>=MAX_TEAM||cost(t)+C[id].p>BUDGET)return false;t.push(id);publish(advance(g));return true}
 if(m.t==='done'){if(turnOf(g)!==u)return false;g.done[u]=true;publish(advance(g));return true}
-if(m.t==='skip'){if(u!==g.host||g.phase!=='draft')return false;publish(advance(g));return true}
+if(m.t==='pass'||m.t==='skip'){if(g.phase!=='draft')return false;const cur=turnOf(g);if(m.t==='pass'?cur!==u:u!==g.host)return false;g.rolls=g.rolls||{};g.rolls[cur]=(g.rolls[cur]||0)+1;publish(advance(g));return true}
 if(m.t==='rematch'){if(u!==g.host)return false;Object.assign(g,{phase:'lobby',order:[],picks:{},done:{},pos:0,seed:0});PB=null;publish(g);return true}
 return false}
 function newCode(){return Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('')}
@@ -161,8 +162,7 @@ peer.on('open',connect);
 peer.on('error',e=>{if(e.type==='peer-unavailable'){if(G&&tries<40){tries++;return setTimeout(connect,3000)}err='No game found with code '+c+'. Check the code, and make sure the host still has the game open.'}else err='Connection problem ('+(e.type||e)+'). Check your internet and try again.';if(!G){lastKey='';render()}})}
 
 // ---------- actions ----------
-const startDraft=()=>act({t:'start'}),buy=id=>act({t:'buy',id}),finish=()=>act({t:'done'}),skipTurn=()=>act({t:'skip'}),rematch=()=>{PB=null;act({t:'rematch'})};
-function surprise(){const u=me(),left=BUDGET-cost(G.picks[u]),opts=LIST.filter(c=>!takenBy(G,c.id)&&c.p<=left);if(opts.length)buy(opts[Math.floor(Math.random()*opts.length)].id)}
+const startDraft=()=>act({t:'start'}),buy=id=>act({t:'buy',id}),finish=()=>act({t:'done'}),skipTurn=()=>act({t:'skip'}),pass=()=>act({t:'pass'}),rematch=()=>{PB=null;act({t:'rematch'})};
 function startLocal(names){local=true;P={};names.forEach((n,i)=>P['p'+i]={uid:'p'+i,name:n,at:i});G={host:'p0',phase:'lobby',order:[],picks:{},done:{},pos:0,seed:0};apply('p0',{t:'start'})}
 
 // ---------- battle engine (same seed gives the same fights on every screen) ----------
@@ -223,7 +223,7 @@ document.getElementById('jn').onclick=async e=>{const n=nameOk();if(!n)return;co
 document.getElementById('lc').onclick=()=>{const ns=[0,1,2,3].map(i=>document.getElementById('l'+i).value.trim()).filter(Boolean);if(ns.length<2){document.getElementById('l1').focus();document.getElementById('er').textContent='Pass and play needs at least 2 names.';return}startLocal(ns)}}
 
 function rules(){return `<section class="panel"><h2 style="font-size:32px">How it works</h2><div class="grid2" style="margin-top:8px">
-<p><b>1. Draft.</b> Players take turns buying one character at a time in snake order (1-2-3-3-2-1). Everyone has $20 and up to ${MAX_TEAM} fighters. Each character can only be owned by one player.</p>
+<p><b>1. Spawns.</b> Players take turns. On your turn a random character you can afford spawns for you, and you either buy it or skip it. Everyone has $20, up to ${MAX_TEAM} fighters and ${MAX_ROLLS} spawns, so don't skip everything.</p>
 <p><b>2. Synergy.</b> Every extra teammate from the same anime gives each of them +12% attack. A full Space Dandy crew is a real strategy. Probably.</p>
 <p><b>3. Battle.</b> Every team fights every other team (best of 3 with 2 players). Fighters go in the order you bought them, and a winner keeps their damage into the next fight.</p>
 <p><b>4. Power systems.</b> Each power system beats two others for +30% damage, each arena boosts certain systems, and every character has a signature move.</p></div></section>`}
@@ -238,23 +238,22 @@ ${host?`<button class="red" id="go" ${ps.length<2?'disabled':''}>Start the draft
 document.getElementById('cp').onclick=async()=>{const t=`Join my Anime Power Draft game! ${link}`;try{await navigator.clipboard.writeText(t);document.getElementById('cpm').textContent='Copied.'}catch(e){document.getElementById('cpm').textContent='Copy failed. Share the code: '+code}};
 const go=document.getElementById('go');if(go)go.onclick=()=>{go.disabled=true;startDraft()}}
 
-function draft(){const t=turnOf(G),mine=me(),myTurn=t===mine,inGame=G.order.includes(mine),host=local||G.host===uid,myTeam=G.picks[mine]||[],left=BUDGET-cost(myTeam);
-let list=LIST.filter(c=>(filt.s==='all'||c.s===filt.s)&&(!filt.q||c.n.toLowerCase().includes(filt.q.toLowerCase())));
-list.sort((a,b)=>filt.sort==='price-a'?a.p-b.p:filt.sort==='name'?a.n.localeCompare(b.n):filt.sort==='series'?a.s.localeCompare(b.s)||b.p-a.p:b.p-a.p);
-const chips=G.order.map(u=>{const tm=G.picks[u]||[];return `<div class="chip ${u===t?'turn':''}"><span class="dotc" style="background:${pcol(u)}"></span><div><b>${esc(pname(u))}</b>${u===uid&&!local?' (you)':''}<div class="muted" style="${u===t?'color:#111':''}">$${BUDGET-cost(tm)} left · ${tm.length}/${MAX_TEAM}${G.done[u]?' · done':''}</div><div class="mini">${tm.map(id=>art(C[id]).replace('class="art"','class="art" role="img"')).join('')}</div></div></div>`}).join('');
-app.innerHTML=`<section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:clamp(28px,4vw,40px)">${myTurn?(local?esc(pname(t))+', your pick!':'Your pick!'):esc(pname(t))+' is picking…'}</h2>
-<div class="row">${myTurn?`<button id="sp">Surprise me</button><button class="ghost" id="dn">I'm done drafting</button>`:''}${host&&!myTurn&&!local?'<button class="ghost" id="sk">Skip their turn</button>':''}</div></div>
-${inGame?`<p style="margin:6px 0 12px">You have <b>$${left}</b> and ${MAX_TEAM-myTeam.length} slot${MAX_TEAM-myTeam.length===1?'':'s'} left.</p>`:'<p class="muted">You are watching this game.</p>'}
-<div class="chips">${chips}</div><p class="err">${esc(err)}</p></section>
-<section class="panel"><h2 style="font-size:32px">Character shop</h2><div class="filters">
-<div><label for="fs">Anime</label><select id="fs"><option value="all">All anime</option>${Object.keys(SER).map(s=>`<option ${filt.s===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
-<div><label for="fo">Sort</label><select id="fo">${[['price-d','Most expensive'],['price-a','Cheapest'],['series','By anime'],['name','By name']].map(([v,l])=>`<option value="${v}" ${filt.sort===v?'selected':''}>${l}</option>`).join('')}</select></div>
-<div><label for="fq">Search</label><input id="fq" value="${esc(filt.q)}" placeholder="Name"></div></div>
-<div class="shop">${list.map(c=>{const own=takenBy(G,c.id),ok=myTurn&&!own&&c.p<=left&&myTeam.length<MAX_TEAM;return `<button class="card ${own||(!ok&&myTurn)?'off':''}" data-id="${c.id}" ${ok?'':'disabled'} aria-label="Buy ${esc(c.n)} for $${c.p}">${art(c)}<div class="b"><div><span class="pr">$${c.p}</span><span class="nm">${esc(c.n)}</span></div><div class="meta">${esc(c.s)} · ${tier(c.p)} tier</div><div>${sysTag(c.y)}<span class="meta">ATK ${c.atk} · HP ${c.hp} · SPD ${c.spd}</span></div><div class="ab">${esc(c.an)}: <span class="meta">${AB[c.at](c.ap)}</span></div>${own?`<div class="own">Owned by ${esc(pname(own))}</div>`:''}</div></button>`}).join('')}</div></section>${legend()}`;
-app.querySelectorAll('.card[data-id]').forEach(b=>b.onclick=()=>buy(b.dataset.id));
-const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};on('sp',surprise);on('dn',finish);on('sk',skipTurn);
-document.getElementById('fs').onchange=e=>{filt.s=e.target.value;draft()};document.getElementById('fo').onchange=e=>{filt.sort=e.target.value;draft()};
-const fq=document.getElementById('fq');fq.oninput=e=>{filt.q=e.target.value;clearTimeout(fq.t);fq.t=setTimeout(()=>{draft();const n=document.getElementById('fq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)}}
+function cardHtml(c,extra=''){const own=G&&takenBy(G,c.id);return `<div class="card ${own?'off':''}">${art(c)}<div class="b"><div><span class="pr">$${c.p}</span><span class="nm">${esc(c.n)}</span></div><div class="meta">${esc(c.s)} · ${tier(c.p)} tier</div><div>${sysTag(c.y)}<span class="meta">ATK ${c.atk} · HP ${c.hp} · SPD ${c.spd}</span></div><div class="ab">${esc(c.an)}: <span class="meta">${AB[c.at](c.ap)}</span></div>${own?`<div class="own">Owned by ${esc(pname(own))}</div>`:''}${extra}</div></div>`}
+function draft(){const t=turnOf(G),mine=me(),myTurn=t===mine,inGame=G.order.includes(mine),host=local||G.host===uid,myTeam=G.picks[mine]||[],left=BUDGET-cost(myTeam),o=G.offer&&C[G.offer];
+const chips=G.order.map(u=>{const tm=G.picks[u]||[];return `<div class="chip ${u===t?'turn':''}"><span class="dotc" style="background:${pcol(u)}"></span><div><b>${esc(pname(u))}</b>${u===uid&&!local?' (you)':''}<div class="muted" style="${u===t?'color:#111':''}">$${BUDGET-cost(tm)} left · ${tm.length}/${MAX_TEAM} · ${Math.max(0,MAX_ROLLS-((G.rolls||{})[u]||0))} spawns left${G.done[u]?' · done':''}</div><div class="mini">${tm.map(id=>art(C[id])).join('')}</div></div></div>`}).join('');
+const syn=o?myTeam.filter(id=>C[id].s===o.s).length:0;
+app.innerHTML=`<section class="panel"><div class="chips">${chips}</div><p class="err">${esc(err)}</p>
+${o?`<div class="spawn" data-k="${esc(G.offer+G.pos)}"><p class="muted" style="margin:0">Spawn ${((G.rolls||{})[t]||0)+1} of ${MAX_ROLLS} for ${esc(pname(t))}</p>
+<h2 style="font-size:clamp(30px,5vw,48px);margin:4px 0 12px">A wild ${esc(o.n)} appears${myTurn?'!':' for '+esc(pname(t))+'!'}</h2>
+<div class="spawnrow"><div class="big">${cardHtml(o)}</div><div class="decide">
+${myTurn?`<p style="margin:0 0 6px">${local?'<b>'+esc(pname(t))+'</b>, you':'You'} have <b>$${left}</b> and ${MAX_TEAM-myTeam.length} slot${MAX_TEAM-myTeam.length===1?'':'s'} left.</p>${syn?`<p style="margin:0 0 10px">Synergy: you already have ${syn} from ${esc(o.s)}, so they'd all get a bonus.</p>`:''}
+<div class="row"><button class="red" id="by">Buy for $${o.p}</button><button id="ps">Skip</button></div>
+<p class="muted">Skipped characters go back in the pool and can spawn for someone else.</p><button class="ghost" id="dn">I'm done drafting</button>`
+:`<p>${esc(pname(t))} is deciding: buy or skip…</p>${inGame?`<p class="muted">You have $${left} and ${MAX_TEAM-myTeam.length} slots left.</p>`:'<p class="muted">You are watching this game.</p>'}${host&&!local?'<button class="ghost" id="sk">Skip their turn</button>':''}`}
+</div></div></div>`:''}</section>
+<section class="panel"><details id="ros" ${rosterOpen?'open':''}><summary>All ${LIST.length} characters that can spawn</summary><div class="shop" style="margin-top:14px">${LIST.slice().sort((a,b)=>b.p-a.p).map(c=>cardHtml(c)).join('')}</div></details></section>${legend()}`;
+const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};on('by',()=>buy(G.offer));on('ps',pass);on('dn',finish);on('sk',skipTurn);
+document.getElementById('ros').ontoggle=e=>{rosterOpen=e.target.open}}
 
 function fighterHtml(f,side){if(!f)return `<div class="fighter"><div class="b"><h3 style="font-size:28px">Nobody left</h3></div></div>`;const c=C[f.id];return `<div class="fighter">${art(c)}<div class="b"><div class="muted">${esc(pname(side))}</div><h3 style="font-size:28px">${esc(c.n)}</h3>${sysTag(c.y)}<span class="meta muted">${esc(c.an)}</span><div class="hp"><i class="${f.hp/f.max<.35?'low':''}" style="width:${Math.max(0,f.hp/f.max*100)}%"></i></div><div class="muted">${f.hp} / ${f.max} HP</div></div></div>`}
 function battle(){const sim=simulate(G);PB={sim,i:0,timer:null,log:[]};
